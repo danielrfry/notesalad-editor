@@ -6,6 +6,8 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     env:
       NTSLD_EMSDK_VERSION: 4.0.22
     steps:
@@ -46,25 +48,23 @@ jobs:
         with:
           name: notesalad-editor
           path: notesalad-editor/dist/
+      - name: Upload Pages artifact
+        if: github.repository == 'danielrfry/notesalad-editor' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: notesalad-editor/dist/
   publish:
     name: Publish
     if: github.repository == 'danielrfry/notesalad-editor' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check out base revision
-        uses: actions/checkout@v6
-        with:
-          ref: gh-pages-base
-      - name: Create new gh-pages branch
-        run: git branch -f gh-pages && git checkout gh-pages
-      - name: Download build
-        uses: actions/download-artifact@v7
-        with:
-          name: notesalad-editor
-      - name: Set Git identity
-        run: git config user.name 'GitHub Actions workflow' && git config user.email ''
-      - name: Add files to repository and commit
-        run: git add . && git commit -m "Add build from rev ${{ github.sha }}"
-      - name: Push branch
-        run: git push --force --set-upstream origin gh-pages
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
